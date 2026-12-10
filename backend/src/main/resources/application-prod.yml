@@ -1,0 +1,18 @@
+server:
+  forward-headers-strategy: native
+
+app:
+  security:
+    require-ssl: true
+  otp:
+    expose-in-response: ${OTP_EXPOSE_IN_RESPONSE:false}
+
+management:
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    com.pulsemeet: INFO
+    org.springframework.security: WARN

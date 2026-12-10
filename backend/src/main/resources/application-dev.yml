@@ -1,0 +1,10 @@
+app:
+  security:
+    require-ssl: false
+  otp:
+    expose-in-response: ${OTP_EXPOSE_IN_RESPONSE:true}
+
+logging:
+  level:
+    com.pulsemeet: DEBUG
+    org.springframework.messaging: INFO

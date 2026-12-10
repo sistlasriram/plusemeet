@@ -1,0 +1,21 @@
+# Dependencies & builds
+node_modules/
+frontend/dist/
+backend/target/
+*.jar
+*.war
+
+# Env & secrets
+.env
+.env.local
+.vercel/
+backend/uploads/
+*.pem
+*.key
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

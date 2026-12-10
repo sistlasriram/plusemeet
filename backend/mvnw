@@ -1,0 +1,34 @@
+#!/bin/sh
+set -e
+
+BASE_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+PROPS_FILE="$BASE_DIR/.mvn/wrapper/maven-wrapper.properties"
+
+if [ ! -f "$PROPS_FILE" ]; then
+  echo "Cannot find $PROPS_FILE" >&2
+  exit 1
+fi
+
+DIST_URL="$(grep '^distributionUrl=' "$PROPS_FILE" | cut -d'=' -f2-)"
+DIST_ZIP="$(basename "$DIST_URL")"
+DIST_NAME="${DIST_ZIP%-bin.zip}"
+WRAPPER_ROOT="${HOME}/.m2/wrapper/dists/${DIST_NAME}"
+MVN_BIN="${WRAPPER_ROOT}/${DIST_NAME}/bin/mvn"
+
+if [ ! -x "$MVN_BIN" ]; then
+  mkdir -p "$WRAPPER_ROOT"
+  TMP_ZIP="${WRAPPER_ROOT}/${DIST_ZIP}"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL "$DIST_URL" -o "$TMP_ZIP"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -qO "$TMP_ZIP" "$DIST_URL"
+  else
+    echo "curl or wget is required to download Maven" >&2
+    exit 1
+  fi
+  unzip -q -o "$TMP_ZIP" -d "$WRAPPER_ROOT"
+  rm -f "$TMP_ZIP"
+  chmod +x "$MVN_BIN"
+fi
+
+exec "$MVN_BIN" "$@"
