@@ -8,6 +8,9 @@ app:
     expose-in-response: ${OTP_EXPOSE_IN_RESPONSE:false}
 
 management:
+  health:
+    mail:
+      enabled: false
   endpoint:
     health:
       show-details: never
