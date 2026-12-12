@@ -277,5 +277,14 @@ class AuthServiceTest {
 
         MessageResponse resendProd = authService.resendOtp(new ResendOtpRequest("dev@example.com"));
         assertThat(resendProd.devOtp()).isNull();
+
+        when(mailService.shouldFallbackOtpInApp()).thenReturn(true);
+        when(mailService.sendVerificationOtp(anyString(), anyString(), anyString(), anyInt())).thenReturn(false);
+        MessageResponse fallbackResp = authService.resendOtp(new ResendOtpRequest("dev@example.com"));
+        assertThat(fallbackResp.devOtp()).matches("\\d{6}");
+
+        when(mailService.sendVerificationOtp(anyString(), anyString(), anyString(), anyInt())).thenReturn(true);
+        MessageResponse deliveredResp = authService.resendOtp(new ResendOtpRequest("dev@example.com"));
+        assertThat(deliveredResp.devOtp()).isNull();
     }
 }

@@ -1,5 +1,6 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BACKEND_ORIGIN } from './api/httpClient';
 import { CallOverlay } from './components/CallOverlay';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { useAuthStore } from './store/authStore';
@@ -41,6 +42,12 @@ function RootEntry() {
 }
 
 export function App() {
+  useEffect(() => {
+    if (BACKEND_ORIGIN) {
+      void fetch(`${BACKEND_ORIGIN}/actuator/health`).catch(() => {});
+    }
+  }, []);
+
   return (
     <BrowserRouter>
       <CallOverlay />

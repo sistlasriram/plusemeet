@@ -56,7 +56,7 @@ export function OnboardingPage() {
 
   return (
     <div className="min-h-screen w-full bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface flex items-center justify-center">
-      <div className="min-h-screen md:min-h-[844px] w-full max-w-[390px] mx-auto px-xl py-2xl flex flex-col justify-between gap-2xl relative">
+      <div className="min-h-screen md:min-h-0 w-full max-w-[390px] mx-auto px-xl py-lg sm:py-xl flex flex-col justify-between gap-lg sm:gap-xl relative">
         {/* Top Header: Brand Mark, Theme Preview Toggle & Skip */}
         <header className="flex items-center justify-between gap-md">
           <div className="flex items-center gap-sm">
@@ -96,10 +96,10 @@ export function OnboardingPage() {
         </header>
 
         {/* Main Onboarding Stage */}
-        <main className="flex flex-col gap-2xl flex-1 justify-center">
+        <main className="flex flex-col gap-lg sm:gap-xl flex-1 justify-center">
           {/* Visual Hero Card */}
           <section className="relative rounded-card overflow-hidden bg-light-surface dark:bg-dark-surface border border-black/10 dark:border-white/[0.08] shadow-[0_0_32px_rgba(255,122,69,0.08)]">
-            <div className="relative h-[270px] w-full overflow-hidden bg-dark-background">
+            <div className="relative h-[215px] sm:h-[245px] w-full overflow-hidden bg-dark-background">
               {/* Built-in Glassmorphic Ember & Teal Wave Backdrop */}
               <div
                 aria-hidden="true"

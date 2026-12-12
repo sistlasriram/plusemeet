@@ -2,6 +2,7 @@ package com.pulsemeet.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
@@ -15,24 +16,36 @@ public class MailService {
 
     private final JavaMailSender mailSender;
     private final String fromAddress;
+    private final String mailHost;
 
+    public MailService(JavaMailSender mailSender, String fromAddress) {
+        this(mailSender, fromAddress, "");
+    }
+
+    @Autowired
     public MailService(
             JavaMailSender mailSender,
-            @Value("${app.mail.from}") String fromAddress
+            @Value("${app.mail.from}") String fromAddress,
+            @Value("${spring.mail.host:localhost}") String mailHost
     ) {
         this.mailSender = mailSender;
         this.fromAddress = fromAddress;
+        this.mailHost = mailHost != null ? mailHost.trim() : "";
     }
 
-    public void sendVerificationOtp(String toEmail, String name, String otpCode, int expirationMinutes) {
+    public boolean shouldFallbackOtpInApp() {
+        return "localhost".equalsIgnoreCase(mailHost) || "127.0.0.1".equals(mailHost);
+    }
+
+    public boolean sendVerificationOtp(String toEmail, String name, String otpCode, int expirationMinutes) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
         message.setTo(toEmail);
-        message.setSubject("PulseMeet Email Verification Code");
+        message.setSubject("Murmur Email Verification Code");
         message.setText("""
                 Hello %s,
 
-                Your PulseMeet verification code is: %s
+                Your Murmur verification code is: %s
 
                 This code expires in %d minutes. If you did not create an account, you can ignore this email.
                 """.formatted(name, otpCode, expirationMinutes));
@@ -40,8 +53,10 @@ public class MailService {
         try {
             mailSender.send(message);
             log.info("Verification OTP email dispatched");
+            return true;
         } catch (MailException ex) {
             log.warn("SMTP dispatch unavailable ({}); verification email could not be sent externally", ex.getMessage());
+            return false;
         }
     }
 

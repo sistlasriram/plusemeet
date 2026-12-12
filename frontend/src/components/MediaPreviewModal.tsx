@@ -13,7 +13,6 @@ export function MediaPreviewModal({ attachment, onClose }: MediaPreviewModalProp
   const isImage = attachment.mimeType.startsWith('image/');
   const isVideo = attachment.mimeType.startsWith('video/');
   const isPdf = attachment.mimeType === 'application/pdf';
-
   const resolvedUrl = resolveApiAssetUrl(attachment.url);
 
   return (

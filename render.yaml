@@ -16,7 +16,7 @@ services:
       - key: APP_FRONTEND_URL
         value: https://frontend-wheat-eight-49.vercel.app
       - key: OTP_EXPOSE_IN_RESPONSE
-        value: "false"
+        value: "true"
       - key: APP_DIGEST_ENABLED
         value: "false"
       - key: APP_STORAGE_MAX_FILE_BYTES

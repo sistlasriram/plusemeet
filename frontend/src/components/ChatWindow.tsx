@@ -116,7 +116,7 @@ export function ChatWindow({ onBackMobile }: ChatWindowProps) {
     return (
       <div className="hidden md:flex flex-1 flex-col items-center justify-center bg-slate-950 p-8 text-center">
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 px-8 py-10 max-w-md">
-          <h2 className="text-xl font-semibold text-slate-100">Welcome to PulseMeet</h2>
+          <h2 className="text-xl font-semibold text-slate-100">Welcome to Murmur</h2>
           <p className="mt-2 text-sm text-slate-400">
             Select a conversation from the sidebar, search people, or create a group chat.
           </p>

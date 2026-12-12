@@ -21,14 +21,8 @@ export function resolveApiAssetUrl(url: string | null | undefined): string {
 export function extractApiErrorMessage(err: unknown, fallback: string): string {
   const axiosErr = err as AxiosError<{ message?: string; fieldErrors?: Record<string, string> }>;
   if (!axiosErr.response) {
-    if (
-      typeof window !== 'undefined' &&
-      window.location.hostname.endsWith('vercel.app') &&
-      !import.meta.env.VITE_API_BASE_URL
-    ) {
-      return 'Backend API is not connected to Vercel yet. Configure VITE_API_BASE_URL and VITE_WS_URL to point to your deployed Spring Boot backend.';
-    }
-    return 'Cannot reach the Murmur backend server (port 8080). Ensure the backend and databases are running.';
+    const target = BACKEND_ORIGIN || 'http://localhost:8080';
+    return `Cannot reach the Murmur server (${target}). If hosted on Render free tier, it may be waking up—please wait ~30 seconds and retry.`;
   }
   const data = axiosErr.response.data;
   if (data?.fieldErrors) {
@@ -40,6 +34,7 @@ export function extractApiErrorMessage(err: unknown, fallback: string): string {
 
 export const httpClient = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },

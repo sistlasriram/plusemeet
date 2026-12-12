@@ -6,6 +6,9 @@ app:
     require-ssl: true
   otp:
     expose-in-response: ${OTP_EXPOSE_IN_RESPONSE:false}
+  rtc:
+    stun-urls: ${APP_RTC_STUN_URLS:stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302}
+    turn-urls: ${APP_RTC_TURN_URLS:}
 
 management:
   health:

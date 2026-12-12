@@ -108,31 +108,34 @@ export function VerifyOtpPage() {
             </p>
           </div>
         ) : (
-          import.meta.env.DEV && (
-            <div className="mb-4 rounded-xl border border-teal/30 bg-teal/10 px-3.5 py-2.5 text-xs text-light-on-surface dark:text-dark-on-surface">
-              <p>
-                Need a fresh verification code right here? Click{' '}
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={resending}
-                  className="font-semibold text-ember underline hover:brightness-110 disabled:opacity-50"
-                >
-                  Generate &amp; Show New OTP
-                </button>{' '}
-                or open{' '}
-                <a
-                  href="http://localhost:8025"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-semibold text-teal underline"
-                >
-                  MailHog Inbox (:8025)
-                </a>
-                .
-              </p>
-            </div>
-          )
+          <div className="mb-4 rounded-xl border border-teal/30 bg-teal/10 px-3.5 py-2.5 text-xs text-light-on-surface dark:text-dark-on-surface">
+            <p>
+              Need a fresh verification code right here? Click{' '}
+              <button
+                type="button"
+                onClick={handleResend}
+                disabled={resending}
+                className="font-semibold text-ember underline hover:brightness-110 disabled:opacity-50"
+              >
+                Generate &amp; Show New OTP
+              </button>
+              {import.meta.env.DEV && (
+                <>
+                  {' '}
+                  or open{' '}
+                  <a
+                    href="http://localhost:8025"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-teal underline"
+                  >
+                    MailHog Inbox (:8025)
+                  </a>
+                </>
+              )}
+              .
+            </p>
+          </div>
         )}
 
         <form onSubmit={handleVerify} className="space-y-4">

@@ -140,7 +140,9 @@ export function MeetingPage() {
 
     return () => {
       bgCleanupRef.current();
-      recorderRef.current?.stop();
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+        recorderRef.current.stop();
+      }
       if (recordingAnimationRef.current !== null) {
         cancelAnimationFrame(recordingAnimationRef.current);
         recordingAnimationRef.current = null;
@@ -588,9 +590,13 @@ export function MeetingPage() {
         setCaptionLines((prev) => [...prev.slice(-19), `${user?.name ?? 'Speaker'}: ${text}`]);
       }
     };
-    rec.start();
-    speechRecRef.current = rec;
-    setCaptionsOn(true);
+    try {
+      rec.start();
+      speechRecRef.current = rec;
+      setCaptionsOn(true);
+    } catch {
+      setCaptionLines((prev) => [...prev, 'Unable to start live speech captions in this browser']);
+    }
   }
 
   async function handleGenerateNotes() {

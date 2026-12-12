@@ -8,6 +8,7 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -38,5 +39,7 @@ class MailServiceTest {
 
         assertThatCode(() -> mailService.sendVerificationOtp("alice@example.com", "Alice", "123456", 10))
                 .doesNotThrowAnyException();
+        assertThat(new MailService(mailSender, "noreply@pulsemeet.local", "localhost").shouldFallbackOtpInApp()).isTrue();
+        assertThat(new MailService(mailSender, "noreply@pulsemeet.local", "smtp.resend.com").shouldFallbackOtpInApp()).isFalse();
     }
 }

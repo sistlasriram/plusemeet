@@ -1,3 +1,4 @@
+import { resolveApiAssetUrl } from '../api/httpClient';
 import { getInitials } from '../utils/formatters';
 
 interface AvatarProps {
@@ -18,7 +19,7 @@ export function Avatar({ name, avatarUrl, size = 'md' }: AvatarProps) {
   if (avatarUrl) {
     return (
       <img
-        src={avatarUrl}
+        src={resolveApiAssetUrl(avatarUrl)}
         alt={name ?? 'User avatar'}
         className={`${sizeClass} rounded-full object-cover border border-slate-700 shrink-0`}
       />

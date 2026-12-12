@@ -114,7 +114,7 @@ public class AuthService {
         String rawOtp = issueAndSendOtp(user);
         return new MessageResponse(
                 "Registration successful. Please check your email for the 6-digit verification code.",
-                exposeOtpInResponse ? rawOtp : null
+                rawOtp
         );
     }
 
@@ -175,7 +175,7 @@ public class AuthService {
         String rawOtp = issueAndSendOtp(user);
         return new MessageResponse(
                 "A new verification code has been sent to your email.",
-                exposeOtpInResponse ? rawOtp : null
+                rawOtp
         );
     }
 
@@ -246,8 +246,9 @@ public class AuthService {
         otp.setConsumed(false);
         emailOtpRepository.save(otp);
 
-        mailService.sendVerificationOtp(user.getEmail(), user.getName(), rawOtp, otpExpirationMinutes);
-        return rawOtp;
+        boolean delivered = mailService.sendVerificationOtp(user.getEmail(), user.getName(), rawOtp, otpExpirationMinutes);
+        boolean includeInResponse = exposeOtpInResponse || (!delivered && mailService.shouldFallbackOtpInApp());
+        return includeInResponse ? rawOtp : null;
     }
 
     private AuthResponse buildAuthResponse(User user) {
