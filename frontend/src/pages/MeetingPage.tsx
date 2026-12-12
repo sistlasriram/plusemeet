@@ -107,8 +107,18 @@ export function MeetingPage() {
   const livekitRoomRef = useRef<Room | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
+  const remoteStreamsRef = useRef<Record<string, MediaStream>>({});
+  const recordingCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const recordingContextRef = useRef<CanvasRenderingContext2D | null>(null);
+  const recordingAnimationRef = useRef<number | null>(null);
+  const recordingAudioContextRef = useRef<AudioContext | null>(null);
+  const recordingVideosRef = useRef<Map<string, HTMLVideoElement>>(new Map());
   const previewVideoRef = useRef<HTMLVideoElement | null>(null);
   const speechRecRef = useRef<{ stop: () => void } | null>(null);
+
+  useEffect(() => {
+    remoteStreamsRef.current = remoteStreams;
+  }, [remoteStreams]);
 
   useEffect(() => {
     connectStomp();
@@ -130,6 +140,13 @@ export function MeetingPage() {
 
     return () => {
       bgCleanupRef.current();
+      recorderRef.current?.stop();
+      if (recordingAnimationRef.current !== null) {
+        cancelAnimationFrame(recordingAnimationRef.current);
+        recordingAnimationRef.current = null;
+      }
+      void recordingAudioContextRef.current?.close();
+      recordingAudioContextRef.current = null;
       livekitRoomRef.current?.disconnect();
       Object.values(peerConnsRef.current).forEach((pc) => pc.close());
     };
@@ -373,14 +390,130 @@ export function MeetingPage() {
       setRecording(false);
       return;
     }
-    if (!localStream || typeof MediaRecorder === 'undefined') return;
-    const recorder = new MediaRecorder(localStream);
+    if (!localStream || typeof MediaRecorder === 'undefined') {
+      setRecordingStatus('Recording is not supported in this browser');
+      return;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 720;
+    recordingCanvasRef.current = canvas;
+    recordingContextRef.current = canvas.getContext('2d');
+    if (!recordingContextRef.current) {
+      setRecordingStatus('Unable to create meeting recording');
+      return;
+    }
+
+    const drawFrame = () => {
+      const ctx = recordingContextRef.current;
+      if (!ctx) return;
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const remoteEntries = Object.entries(remoteStreamsRef.current);
+      const streams: Array<{ stream: MediaStream; label: string }> = [
+        { stream: localStream, label: user?.name ?? 'You' },
+        ...remoteEntries.map(([peerId, stream]) => ({
+          stream,
+          label: peerId,
+        })),
+      ];
+      const columns = streams.length <= 1 ? 1 : streams.length <= 4 ? 2 : 3;
+      const rows = Math.ceil(streams.length / columns);
+      const gap = 10;
+      const tileWidth = (canvas.width - gap * (columns + 1)) / columns;
+      const tileHeight = (canvas.height - gap * (rows + 1)) / rows;
+
+      streams.forEach(({ stream, label }, index) => {
+        const column = index % columns;
+        const row = Math.floor(index / columns);
+        const x = gap + column * (tileWidth + gap);
+        const y = gap + row * (tileHeight + gap);
+        const videoKey = `${index}-${label}`;
+        let video = recordingVideosRef.current.get(videoKey);
+        if (!video) {
+          video = document.createElement('video');
+          video.muted = true;
+          video.playsInline = true;
+          recordingVideosRef.current.set(videoKey, video);
+        }
+        if (video.srcObject !== stream) {
+          video.srcObject = stream;
+          void video.play().catch(() => {});
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, tileWidth, tileHeight);
+        ctx.clip();
+        if (video.readyState >= 2) {
+          ctx.drawImage(video, x, y, tileWidth, tileHeight);
+        } else {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(x, y, tileWidth, tileHeight);
+          ctx.fillStyle = '#6ee7b7';
+          ctx.font = 'bold 48px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label.slice(0, 2).toUpperCase(), x + tileWidth / 2, y + tileHeight / 2);
+        }
+        ctx.restore();
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.75)';
+        ctx.fillRect(x + 12, y + tileHeight - 44, Math.min(220, tileWidth - 24), 32);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '20px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x + 24, y + tileHeight - 28);
+      });
+
+      recordingAnimationRef.current = requestAnimationFrame(drawFrame);
+    };
+    drawFrame();
+
+    const canvasStream = canvas.captureStream(30);
+    let audioContext: AudioContext | null = null;
+    try {
+      audioContext = new AudioContext();
+      recordingAudioContextRef.current = audioContext;
+      const destination = audioContext.createMediaStreamDestination();
+      [localStream, ...Object.values(remoteStreamsRef.current)].forEach((stream) => {
+        stream.getAudioTracks().forEach((track) => {
+          if (track.readyState === 'ended') return;
+          const sourceStream = new MediaStream([track]);
+          const source = audioContext!.createMediaStreamSource(sourceStream);
+          source.connect(destination);
+        });
+      });
+      destination.stream.getAudioTracks().forEach((track) => canvasStream.addTrack(track));
+    } catch {
+      // Video-only recording remains available if Web Audio mixing fails.
+    }
+
+    const mimeType = [
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm',
+    ].find((type) => MediaRecorder.isTypeSupported(type));
+    const recorder = new MediaRecorder(canvasStream, mimeType ? { mimeType } : undefined);
     recordedChunksRef.current = [];
     recorder.ondataavailable = (ev) => {
       if (ev.data.size > 0) recordedChunksRef.current.push(ev.data);
     };
     recorder.onstop = async () => {
-      const blob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+      if (recordingAnimationRef.current !== null) {
+        cancelAnimationFrame(recordingAnimationRef.current);
+        recordingAnimationRef.current = null;
+      }
+      void recordingAudioContextRef.current?.close();
+      recordingAudioContextRef.current = null;
+      recordingVideosRef.current.forEach((video) => {
+        video.srcObject = null;
+      });
+      recordingVideosRef.current.clear();
+      canvasStream.getTracks().forEach((track) => track.stop());
+      const blob = new Blob(recordedChunksRef.current, { type: recorder.mimeType || 'video/webm' });
       if (blob.size === 0) return;
       setRecordingStatus('Uploading recording...');
       try {

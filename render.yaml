@@ -19,6 +19,8 @@ services:
         value: "false"
       - key: APP_DIGEST_ENABLED
         value: "false"
+      - key: APP_STORAGE_MAX_FILE_BYTES
+        value: "104857600"
       - key: MONGODB_URI
         sync: false
       - key: REDIS_HOST
