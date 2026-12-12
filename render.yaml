@@ -16,18 +16,12 @@ services:
       - key: APP_FRONTEND_URL
         value: https://frontend-wheat-eight-49.vercel.app
       - key: OTP_EXPOSE_IN_RESPONSE
-        value: "true"
+        value: "false"
       - key: APP_DIGEST_ENABLED
         value: "false"
       - key: MONGODB_URI
         sync: false
-      - key: SPRING_DATA_REDIS_URL
-        fromService:
-          type: keyvalue
-          name: murmur-redis
-          property: connectionString
-
-  - type: keyvalue
-    name: murmur-redis
-    ipAllowList: []
-    plan: free
+      - key: REDIS_HOST
+        value: red-dcddq70m7kps73bdn6eg
+      - key: REDIS_PORT
+        value: "6379"
