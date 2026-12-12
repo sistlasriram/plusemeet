@@ -56,7 +56,7 @@ app:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,https://frontend-wheat-eight-49.vercel.app,https://*.vercel.app}
   frontend-url: ${APP_FRONTEND_URL:http://localhost:5173}
   storage:
-    provider: ${APP_STORAGE_PROVIDER:local}
+    provider: ${APP_STORAGE_PROVIDER:mongodb}
     local-dir: ${APP_STORAGE_LOCAL_DIR:./uploads}
     max-file-size-bytes: ${APP_STORAGE_MAX_FILE_BYTES:104857600}
     presign-ttl-seconds: ${APP_STORAGE_PRESIGN_TTL_SECONDS:300}

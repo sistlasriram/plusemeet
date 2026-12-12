@@ -12,8 +12,14 @@ import com.pulsemeet.security.MagicByteMimeDetector;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.data.mongodb.gridfs.GridFsTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.bson.Document;
 import org.springframework.stereotype.Service;
 
+import java.io.ByteArrayInputStream;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
@@ -39,6 +45,7 @@ public class MediaStorageService {
     private final MagicByteMimeDetector mimeDetector;
     private final VirusScanService virusScanService;
     private final InputSanitizer inputSanitizer;
+    private final GridFsTemplate gridFsTemplate;
 
     public MediaStorageService(
             @Value("${app.storage.provider:local}") String provider,
@@ -51,7 +58,8 @@ public class MediaStorageService {
             @Value("${app.jwt.secret}") String secret,
             MagicByteMimeDetector mimeDetector,
             VirusScanService virusScanService,
-            InputSanitizer inputSanitizer
+            InputSanitizer inputSanitizer,
+            GridFsTemplate gridFsTemplate
     ) {
         this.provider = provider;
         this.storageRoot = Path.of(localDir).toAbsolutePath().normalize();
@@ -64,6 +72,7 @@ public class MediaStorageService {
         this.mimeDetector = mimeDetector;
         this.virusScanService = virusScanService;
         this.inputSanitizer = inputSanitizer;
+        this.gridFsTemplate = gridFsTemplate;
     }
 
     public PresignUploadResponse createPresignedUpload(String userId, PresignUploadRequest request) {
@@ -101,7 +110,8 @@ public class MediaStorageService {
                 + "&name=" + urlEncode(safeName);
 
         String readUrl = buildSignedFileUrl(fileId, safeName);
-        return new PresignUploadResponse(fileId, "local", uploadUrl, "PUT", readUrl, Map.of(), expiresAt);
+        String presignProvider = "mongodb".equalsIgnoreCase(provider) ? "mongodb" : "local";
+        return new PresignUploadResponse(fileId, presignProvider, uploadUrl, "PUT", readUrl, Map.of(), expiresAt);
     }
 
     public AttachmentDto storePresignedUpload(
@@ -141,15 +151,28 @@ public class MediaStorageService {
                     "File rejected by security scanner: " + scanResult.threatName());
         }
 
-        try {
-            Files.createDirectories(storageRoot);
-            Path target = storageRoot.resolve(fileId).normalize();
-            if (!target.startsWith(storageRoot)) {
-                throw new BadRequestException("INVALID_PATH", "Invalid storage path");
+        if ("mongodb".equalsIgnoreCase(provider)) {
+            gridFsTemplate.store(
+                    new ByteArrayInputStream(content),
+                    fileId,
+                    detectedMime,
+                    new Document(Map.of(
+                            "safeName", safeName,
+                            "userId", userId,
+                            "durationSeconds", durationSeconds == null ? 0 : durationSeconds
+                    ))
+            );
+        } else {
+            try {
+                Files.createDirectories(storageRoot);
+                Path target = storageRoot.resolve(fileId).normalize();
+                if (!target.startsWith(storageRoot)) {
+                    throw new BadRequestException("INVALID_PATH", "Invalid storage path");
+                }
+                Files.write(target, content);
+            } catch (IOException e) {
+                throw new IllegalStateException("Failed to store uploaded file", e);
             }
-            Files.write(target, content);
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to store uploaded file", e);
         }
 
         String readUrl = buildSignedFileUrl(fileId, safeName);
@@ -166,6 +189,27 @@ public class MediaStorageService {
             throw new ForbiddenException("INVALID_FILE_SIGNATURE", "Invalid file signature");
         }
 
+        String safeName = sanitizeFileName(fileName);
+        if ("mongodb".equalsIgnoreCase(provider)) {
+            try {
+                var storedFile = gridFsTemplate.findOne(Query.query(Criteria.where("filename").is(fileId)));
+                if (storedFile == null) {
+                    throw new ResourceNotFoundException("FILE_NOT_FOUND", "File not found");
+                }
+                try (var input = gridFsTemplate.getResource(storedFile).getInputStream()) {
+                    byte[] header = input.readAllBytes();
+                    String mime = mimeDetector.detect(header, safeName);
+                    boolean inlineSafe = mime.startsWith("image/")
+                            || mime.startsWith("video/")
+                            || mime.startsWith("audio/")
+                            || "application/pdf".equals(mime);
+                    return new LoadedFile(new ByteArrayResource(header), safeName, mime, inlineSafe);
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException("Failed to read stored file", e);
+            }
+        }
+
         Path path = storageRoot.resolve(fileId).normalize();
         if (!path.startsWith(storageRoot) || !Files.exists(path)) {
             throw new ResourceNotFoundException("FILE_NOT_FOUND", "File not found");
@@ -173,7 +217,6 @@ public class MediaStorageService {
 
         try {
             byte[] header = Files.readAllBytes(path);
-            String safeName = sanitizeFileName(fileName);
             String mime = mimeDetector.detect(header, safeName);
             boolean inlineSafe = mime.startsWith("image/")
                     || mime.startsWith("video/")

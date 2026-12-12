@@ -10,6 +10,7 @@ import com.pulsemeet.security.MagicByteMimeDetector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.data.mongodb.gridfs.GridFsTemplate;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -38,7 +39,8 @@ class MediaStorageServiceTest {
                 "test-jwt-secret-key-must-be-at-least-32-bytes-long",
                 new MagicByteMimeDetector(),
                 new StubVirusScanService(),
-                new InputSanitizer()
+                new InputSanitizer(),
+                org.mockito.Mockito.mock(GridFsTemplate.class)
         );
     }
 

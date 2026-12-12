@@ -70,6 +70,8 @@ public class MediaController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=300")
                 .contentType(MediaType.parseMediaType(loaded.mimeType()))
                 .body(loaded.resource());
     }
