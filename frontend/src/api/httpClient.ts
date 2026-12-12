@@ -3,12 +3,12 @@ import { AuthResponse } from '../types';
 import { useAuthStore } from '../store/authStore';
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? '/api';
+  import.meta.env.VITE_API_BASE_URL ?? 'https://murmur-backend-zso4.onrender.com/api';
 
 export const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
 
 export const WS_URL =
-  import.meta.env.VITE_WS_URL ?? '/ws';
+  import.meta.env.VITE_WS_URL ?? 'https://murmur-backend-zso4.onrender.com/ws';
 
 export function resolveApiAssetUrl(url: string | null | undefined): string {
   if (!url) return '';
