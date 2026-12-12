@@ -4,12 +4,10 @@ import { CallOverlay } from './components/CallOverlay';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { useAuthStore } from './store/authStore';
 import { hasCompletedOnboarding } from './utils/theme';
+import { MeetingPage } from './pages/MeetingPage';
 
 const ChatPage = lazy(() => import('./pages/ChatPage').then((m) => ({ default: m.ChatPage })));
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
-const MeetingPage = lazy(() =>
-  import('./pages/MeetingPage').then((m) => ({ default: m.MeetingPage }))
-);
 const OAuth2CallbackPage = lazy(() =>
   import('./pages/OAuth2CallbackPage').then((m) => ({ default: m.OAuth2CallbackPage }))
 );
